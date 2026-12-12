@@ -1,0 +1,105 @@
+# Só para projeto com produção separada: publica cada push em main.
+# Vercel/Netlify publicam sozinhos (produção = main): apague o passo "Publicar", troque
+# runs-on por ubuntu-latest e aumente TRIES/WAIT para cobrir o tempo de build.
+# Nesse caso o site já está subindo quando a trava roda: quem segura é o PR.
+name: Deploy produção
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+concurrency:
+  group: deploy-producao
+  cancel-in-progress: false
+jobs:
+  publicar:
+    name: Publicar produção e conferir versão no ar
+    runs-on: [self-hosted, homelab]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - name: Cards aprovados
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PROJECT_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+          REPO: ${{ github.repository }}
+          BEFORE: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
+        run: scripts/conferir-aprovados.sh "$BEFORE" "$SHA"
+      - name: Publicar
+        # CAMINHO_DO_CLONE_PROD: clone de produção (branch main), separado do de alpha.
+        run: cd "$HOME/CAMINHO_DO_CLONE_PROD" && deploy/deploy.sh
+      - name: Conferir
+        env:
+          PROD_URL: ${{ vars.PROD_URL }}
+          SHA: ${{ github.sha }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          TRIES: "12"
+          WAIT: "5"
+        run: deploy/conferir-versao.sh "$PROD_URL" "$SHA"
+  finalizar:
+    name: Finalizar cards
+    needs: publicar
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      issues: ${{ steps.finalizar.outputs.issues }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - name: Mover para Finalizado e fechar
+        id: finalizar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PROJECT_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+          REPO: ${{ github.repository }}
+          BEFORE: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
+        run: |
+          issues=$(scripts/issues-da-release.sh "$BEFORE" "$SHA" | tr '\n' ' ')
+          echo "issues=$issues" >>"$GITHUB_OUTPUT"
+          for n in $issues; do
+            GH_TOKEN="$PROJECT_TOKEN" scripts/kanban-mover.sh "$n" Finalizado "Aprovado"
+            if [ "$(gh issue view "$n" --repo "$REPO" --json state -q .state)" = OPEN ]; then
+              gh issue close "$n" --repo "$REPO"
+            fi
+          done
+  aviso-whatsapp:
+    name: Avisar no WhatsApp
+    if: always()
+    needs: [publicar, finalizar]
+    runs-on: [self-hosted, homelab]
+    timeout-minutes: 2
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+      - name: Enviar
+        env:
+          VERIFY: ${{ needs.publicar.result }}
+          BOARD: ${{ needs.finalizar.result }}
+          ISSUES: ${{ needs.finalizar.outputs.issues }}
+          PROD_URL: ${{ vars.PROD_URL }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          WAHA_URL: ${{ vars.WAHA_URL }}
+          WAHA_SESSION: ${{ vars.WAHA_SESSION }}
+          WAHA_API_KEY: ${{ secrets.WAHA_API_KEY }}
+          WAHA_TO: ${{ secrets.WAHA_TO }}
+        run: |
+          version=$(jq -r .version package.json)
+          if [ "$VERIFY" = success ]; then
+            text=$(printf '🚀 NOME_DO_PRODUTO %s em PRODUÇÃO\n%s\nIssues: %s' "$version" "$PROD_URL" "$ISSUES")
+            [ "$BOARD" = success ] || text=$(printf '%s\n\n⚠️ O quadro não foi atualizado:\n%s' "$text" "$RUN_URL")
+          else
+            text=$(printf '🔥 NOME_DO_PRODUTO %s: publicação em PRODUÇÃO falhou\n%s' "$version" "$RUN_URL")
+          fi
+          deploy/avisar-whatsapp.sh "$text"

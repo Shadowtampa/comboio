@@ -1,0 +1,49 @@
+# Só para projeto com produção separada. PR de promoção: alpha -> main.
+name: CI de produção
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+  pull-requests: read
+jobs:
+  liberar:
+    name: Liberar para produção
+    # Nunca no runner self-hosted: este workflow roda em pull_request.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Só alpha entra em main
+        env:
+          HEAD: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          [ "$HEAD" = alpha ] && [ "$HEAD_REPO" = "$REPO" ] \
+            || { echo "::error::Produção só recebe PR da branch alpha deste repositório."; exit 1; }
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - name: Cards aprovados
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PROJECT_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          [ -n "$PROJECT_TOKEN" ] || { echo "::error::Falta o secret PROJECT_TOKEN."; exit 1; }
+          scripts/conferir-aprovados.sh origin/main HEAD
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Versão maior que a de produção
+        run: |
+          new=$(jq -r '.version // "0.0.0"' package.json)
+          old=$( (git show origin/main:package.json 2>/dev/null || echo '{}') | jq -r '.version // "0.0.0"')
+          [ "$new" != "$old" ] && [ "$(printf '%s\n%s\n' "$old" "$new" | sort -V | tail -1)" = "$new" ] \
+            || { echo "::error::A versão ($new) precisa ser maior que a de main ($old)."; exit 1; }

@@ -3,7 +3,8 @@
 Docs do produto: LISTE_AQUI (README, glossário, decisões).
 
 - Repositório: `OWNER/REPO`. Quadro: GitHub Project #PROJECT_NUMBER_AQUI.
-- `alpha` é a base de todo PR e o que roda em `ALPHA_URL`. `main` é a branch padrão do repositório e fica parada, reservada para produção (ver "Branch padrão" abaixo).
+- `alpha` é a base de todo PR de issue e o que roda em `ALPHA_URL`. `main` é a branch padrão: parada no modo laboratório, produção no modo cliente.
+- Modo deste projeto: LABORATORIO_OU_CLIENTE.
 - Publicar é só pelo workflow **Deploy alpha**, disparado pelo merge em `alpha`. Não publique por SSH manual.
 
 ## Pedidos ao dono
@@ -43,9 +44,11 @@ Toda tarefa é uma issue e toda issue é um card. Campo `Status`, nesta ordem:
 | Fazendo | Sessão trabalhando | Action no push de `issue-NN` | Aberta |
 | PR ABERTO | PR contra `alpha` aberto, esperando merge | Action ao abrir o PR | Aberta |
 | Homologação | No ar, pronta para teste | Action, depois do deploy conferido | Aberta |
-| Finalizado | Aprovada pelo dono | Automação ao fechar a issue | Fechada |
+| Aprovado (só modo cliente, antes de Finalizado) | Testada e aprovada, esperando publicação | Coordenadora | Aberta |
+| Finalizado | Laboratório: aprovada. Cliente: em produção | Automação ao fechar a issue ou o deploy de produção | Fechada |
 
-- Dono aprovou: a coordenadora fecha a issue.
+- Dono aprovou, modo laboratório: a coordenadora fecha a issue.
+- Dono aprovou, modo cliente: a coordenadora move para Aprovado e **não** fecha a issue.
 - Reprovou: volta para Fazendo, ajusta, novo PR, volta para Homologação.
 - Nenhuma automação regride card.
 - Para descartar uma issue, tire o card do quadro antes de fechar.
@@ -125,7 +128,14 @@ Base conferida: `origin/alpha` em <commit> (v<versão>).
 1. Um merge por vez. Cada PR define a versão (`npm version <v> --no-git-tag-version`) e acrescenta a seção `## <v> — AAAA-MM-DD` no `CHANGELOG.md`. O CI recusa PR sem versão nova ou sem essa seção.
 2. Espere o "Deploy alpha" terminar antes do próximo merge.
 3. As branches restantes atualizam a partir de `alpha` (nova versão também) e rodam os checks de novo: é aqui que aparecem os conflitos entre trabalhos corretos isoladamente.
-4. O dono testa em Homologação; aprovadas, a coordenadora fecha.
+4. O dono testa em Homologação; aprovadas, a coordenadora segue a regra do modo (seção 2).
+
+### Produção (só modo cliente)
+
+1. Só por ordem do dono: `gh pr create --base main --head alpha`.
+2. A trava recusa a publicação se algum card do intervalo não estiver Aprovado. Card que recebeu novo PR volta para Fazendo.
+3. Merge sempre com merge commit (`gh pr merge --merge`), nunca squash ou rebase.
+4. O `deploy-producao.yml` confere a versão, finaliza os cards, fecha as issues e avisa.
 
 Versão: 0.x até o dono declarar o 1.0.0. Cada card sobe o número do meio; correção sobe o último.
 
@@ -140,4 +150,4 @@ Versão: 0.x até o dono declarar o 1.0.0. Cada card sobe o número do meio; cor
 - Workflows valem a partir do arquivo presente na branch: branches antigas não ganham o comportamento novo.
 - O CI roda no PR; o push em `alpha` não testa. Evite commit direto em `alpha`.
 
-Secrets: `PROJECT_TOKEN`, `WAHA_API_KEY`, `WAHA_TO`. Variáveis: `ALPHA_URL`, `WAHA_URL`, `WAHA_SESSION`.
+Secrets: `PROJECT_TOKEN`, `WAHA_API_KEY`, `WAHA_TO`. Variáveis: `ALPHA_URL`, `PROD_URL` (modo cliente), `WAHA_URL`, `WAHA_SESSION`.

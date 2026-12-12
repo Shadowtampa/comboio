@@ -7,13 +7,24 @@
 
 <p align="center"><b>Várias tarefas andando juntas, entregando uma de cada vez.</b></p>
 
-Comboio é um **kit de organização de trabalho** para projetos tocados com agentes de IA, pensado para quem faz o papel de Product Owner ou gerente de projeto. Não é um app: é um guia, um modelo de `AGENTS.md`, scripts e workflows que você instala no seu repositório do GitHub.
+Comboio é um **kit de organização de trabalho feito para agentes de IA**: quem executa é o agente, e você acompanha e decide. É pensado para quem faz o papel de Product Owner ou gerente de projeto. Não é um app: é um guia, um modelo de `AGENTS.md`, scripts e workflows que você instala no seu repositório do GitHub.
+
+## Você enxerga o que os agentes estão fazendo
+
+| Onde olhar | O que aparece |
+|---|---|
+| **Kanban** (GitHub Projects) | Em que pé está cada tarefa: o que um agente está fazendo, o que espera merge e o que espera você |
+| **WhatsApp** | O que foi publicado, com os cards, ou que a publicação falhou |
+
+Não precisa ler log nem código para saber o estado do projeto. É uma visão do andamento e das publicações, não um monitoramento do sistema no ar.
 
 Cada tarefa vira uma issue e um card. Tarefas independentes andam em paralelo (um **lote**), o merge é um por vez, e você só precisa decidir escopo, testar e aprovar.
 
 ![Quadro de exemplo](docs/img/quadro.svg)
 
 ## Como funciona
+
+O caminho até o `alpha`, igual nos dois modos (no modo cliente, depois ainda vem **Aprovado** e a produção):
 
 ```mermaid
 flowchart LR
@@ -27,14 +38,28 @@ flowchart LR
     F -.->|aviso| W[[WhatsApp]]
 ```
 
-## Ambientes: alpha e produção
+## Dois jeitos de usar
 
-| Ambiente | Branch | Para quê | No kit hoje |
-|---|---|---|---|
-| `alpha` (homologação) | `alpha` | Você testa e aprova | Pronto: deploy, conferência de versão, card e aviso |
-| Produção (quando houver) | `main` | O que o usuário final usa | Só a branch reservada: publicação e colunas são adaptação |
+![Modo laboratório e modo cliente](docs/img/modos.svg)
 
-Com produção, o caminho é `issue-NN` → `alpha` → você aprova → `main`. O kit ainda **não traz** o workflow de produção nem as colunas de publicação: peça ao agente na implantação, e ele combina isso com você antes de adaptar (ver [`setup.md`](setup.md)). Projeto sem produção separada fica só com `alpha`.
+### 🧪 Laboratório: só quero ver no ar
+
+Ambiente único, o `alpha`. Sobe na Vercel (ou onde for), olha, mexe. Quebrou? Paciência, sobe de novo. Testou e curtiu, o card vai para Finalizado. Sem cerimônia.
+
+### 🏢 Cliente: aqui não pode cair
+
+Agora tem gente usando, então feature nova **não** vai direto para produção. Primeiro vai para `alpha`, você testa lá e marca como **Aprovado**. Só depois sai um PR de `alpha` para `main`, que é a produção.
+
+Se algum card dessa leva não estiver aprovado, a trava reprova o PR. Ou a leva vai inteira aprovada, ou não vai.
+
+| | 🧪 Laboratório | 🏢 Cliente |
+|---|---|---|
+| Ambientes | `alpha` | `alpha` e produção (`main`) |
+| Colunas | 6 | 7, com **Aprovado** antes de Finalizado |
+| Finalizado significa | Testei e gostei | Está em produção |
+| Se quebrar | Sobe de novo | Era para ter pego no `alpha` |
+
+Na hora de instalar, o agente pergunta qual dos dois você quer. Os detalhes e os limites da trava estão no [`setup.md`](setup.md).
 
 ## Quem faz o quê
 
@@ -45,8 +70,9 @@ Com produção, o caminho é `issue-NN` → `alpha` → você aprova → `main`.
 | Planejamento | Aprova o plano | Monta o lote e combina os pontos em comum | |
 | Execução | Autoriza: "pode implementar" | Uma sessão por issue, cada uma na sua branch | Move para Fazendo |
 | Revisão | Manda mesclar | Abre o PR | Roda o CI, move para PR ABERTO |
-| Publicação | | | Publica em `alpha` e confere a versão no ar |
-| Aceite | Testa e aprova ou reprova | Fecha a issue aprovada | Avisa no WhatsApp, finaliza o card |
+| Publicação em `alpha` | | | Publica, confere a versão no ar e avisa no WhatsApp |
+| Aceite | Testa e aprova ou reprova | Fecha a issue (laboratório) ou move para Aprovado (cliente) | |
+| Produção (modo cliente) | Manda publicar e mescla | Abre o PR `alpha` → `main` | Trava o que não foi aprovado, publica, finaliza os cards e avisa |
 
 ## Casos de uso
 
@@ -54,6 +80,8 @@ Com produção, o caminho é `issue-NN` → `alpha` → você aprova → `main`.
 |---|---|
 | Produto solo com várias features na fila | Mostra o que pode andar em paralelo sem um agente atropelar o outro |
 | Você não lê código, mas responde pelo produto | Seu trabalho fica em escopo, autorização e teste |
+| Protótipo ou experimento | Modo laboratório: coloca no ar rápido, sem segundo ambiente |
+| Sistema de cliente em uso | Modo cliente: nada entra em produção sem ter sido testado e aprovado |
 | Homologação com dono ou cliente | Só chega para teste o que está comprovadamente no ar |
 | Acompanhar longe do computador | Aviso no WhatsApp com os cards publicados, ou com a falha |
 | Fila de correções pequenas | Várias correções independentes em um lote |
@@ -63,7 +91,7 @@ Com produção, o caminho é `issue-NN` → `alpha` → você aprova → `main`.
 ### Quando não usar
 
 - Time com sprints, estimativas e relatórios: o Comboio não calcula velocidade, lead time nem limite de WIP, e não controla datas.
-- Projeto sem um ambiente publicado para testar: a coluna Homologação perde o sentido.
+- Projeto sem nenhum ambiente publicado para testar: a coluna Homologação perde o sentido.
 - Tarefa única e rápida: issue, branch e PR custam mais que o ajuste.
 
 ## O que vem na caixa
@@ -72,7 +100,7 @@ Com produção, o caminho é `issue-NN` → `alpha` → você aprova → `main`.
 |---|---|
 | [`setup.md`](setup.md) | Guia que o agente segue para implantar tudo |
 | [`files/AGENTS.md`](files/AGENTS.md) | Regras do fluxo para as próximas sessões |
-| [`files/scripts/`](files/scripts/) | Criar a branch da issue e mover o card (nunca para trás) |
+| [`files/scripts/`](files/scripts/) | Criar a branch da issue, mover o card (nunca para trás) e a trava de produção |
 | [`files/deploy/`](files/deploy/) | Conferir a versão no ar e avisar no WhatsApp |
 | [`files/.github/workflows/`](files/.github/workflows/) | CI do PR, deploy conferido e movimento dos cards |
 
@@ -111,6 +139,7 @@ A organização das tarefas é inspirada principalmente no **PMBOK**, adaptado a
 | CI no PR | Controlar a qualidade |
 | Homologação e aprovação | Validar o escopo |
 | Aviso no WhatsApp | Gerenciar as comunicações |
+| Trava de produção | Controle integrado de mudanças |
 
 - PMI, [*A Guide to the Project Management Body of Knowledge* (PMBOK)](https://www.pmi.org/standards/pmbok).
 - [Kanban Guide](https://kanbanguides.org): quadro, fluxo e trabalho em andamento.
