@@ -1,6 +1,6 @@
-# Setup: Kanban, lotes, GitHub Actions e aviso no WhatsApp
+# Setup do Comboio: Kanban, lotes, GitHub Actions e aviso no WhatsApp
 
-Instrução para um agente montar, num projeto, a organização de trabalho por issues, quadro Kanban, lotes paralelos, CI no PR, deploy conferido num ambiente de homologação (`alpha`) e aviso no WhatsApp pelo WAHA.
+Instrução para um agente montar, num projeto, a organização de trabalho por issues, quadro Kanban, lotes paralelos, CI no PR, deploy conferido em `alpha` (e, se houver, em produção) e aviso no WhatsApp pelo WAHA.
 
 Os arquivos prontos estão em [`files/`](files/): copie para o projeto e troque os placeholders.
 
@@ -24,11 +24,32 @@ Antes de criar qualquer coisa:
 | `NOME_DO_PRODUTO` | nome usado no aviso e no `AGENTS.md` |
 | `CAMINHO_DO_CLONE` | pasta do app no servidor, relativa ao `$HOME` do runner |
 | `ALPHA_URL` | variável do repositório com o endereço publicado |
+| `PROD_URL`, `CAMINHO_DO_CLONE_PROD` | só no modo com produção: endereço e clone de produção |
 | `WAHA_URL`, `WAHA_SESSION` | variáveis: endereço do WAHA e sessão (padrão `default`) |
 | épicos | blocos de trabalho, na ordem |
 | avisos | número que recebe o WhatsApp |
 
-Com produção separada de homologação, o quadro ganha etapas de publicação: pergunte antes de adaptar.
+### Escolha o modo (primeira pergunta ao dono)
+
+| Modo | Quando | O que instalar |
+|---|---|---|
+| **Laboratório** | Um ambiente só; quebrar não é problema | Tudo menos `pr-producao.yml`, `deploy-producao.yml`, `issues-da-release.sh` e `conferir-aprovados.sh` |
+| **Cliente** | Há gente usando: nada vai direto para produção | Tudo, mais a seção "Produção" abaixo |
+
+Na Vercel, a "Production Branch" é `alpha` no modo laboratório e `main` no modo cliente.
+
+### Produção (só no modo cliente)
+
+- `alpha` é onde se testa; `main` é produção e só recebe PR vindo de `alpha`.
+- O quadro ganha a coluna **Aprovado**, entre Homologação e Finalizado. Aqui Finalizado significa "em produção".
+- O dono testa em `alpha` e aprova: a coordenadora move com `scripts/kanban-mover.sh NN Aprovado "Homologação"`. A issue continua aberta.
+- Publicar, só por ordem do dono: `gh pr create --base main --head alpha`, e o merge **sempre com merge commit** (`gh pr merge --merge`), nunca squash ou rebase.
+- A publicação leva tudo que está em `alpha`. Se um card do intervalo não estiver Aprovado, a trava (`conferir-aprovados.sh`) falha: aprove, corrija ou reverta antes.
+- Card aprovado que receber novo PR volta à mão para Fazendo. A trava só olha a coluna.
+- Commit direto em `alpha`, sem issue, passa pela trava sem ser visto.
+- Depois de publicar, o `deploy-producao.yml` move os cards para Finalizado, fecha as issues e avisa.
+- Proteja `main` exigindo o check "Liberar para produção". Se o plano do GitHub não impuser a proteção, a regra é: nunca mesclar com CI vermelho.
+- Vercel: a prévia de `alpha` precisa de um endereço fixo (domínio ligado à branch) e acessível sem login, senão a conferência de versão falha.
 
 ### Pedidos ao dono
 
@@ -190,6 +211,10 @@ Copie de [`files/`](files/) para a raiz do projeto:
 | `.github/workflows/kanban-pr-aberto.yml` | PR contra `alpha` → PR ABERTO |
 | `.github/workflows/pr-ci.yml` | typecheck, testes, build, `version.json`, shellcheck, versão nova + CHANGELOG |
 | `.github/workflows/deploy-alpha.yml` | publica, confere, move para Homologação e avisa |
+| `.github/workflows/pr-producao.yml` | modo cliente: PR `alpha` → `main` só passa com cards aprovados |
+| `.github/workflows/deploy-producao.yml` | modo cliente: publica, confere, finaliza os cards e avisa |
+| `scripts/issues-da-release.sh` | modo cliente: lista as issues de uma publicação |
+| `scripts/conferir-aprovados.sh` | modo cliente: a trava de produção |
 | `AGENTS.md` | o fluxo para as próximas sessões; acrescente um `CLAUDE.md` com `@AGENTS.md` |
 
 - Marque os scripts como executáveis. No Windows: `git update-index --chmod=+x scripts/*.sh deploy/*.sh`.
@@ -233,6 +258,7 @@ Confira se o servidor entrega `version.json` como arquivo, e não o `index.html`
 | secret | `WAHA_API_KEY` | chave da API do WAHA (`WAHA_API_KEY` do container) |
 | secret | `WAHA_TO` | número que recebe o aviso, com DDI, ou o `chatId` pronto (`<número>@c.us`) |
 | variável | `ALPHA_URL` | endereço publicado |
+| variável | `PROD_URL` | endereço de produção (modo cliente) |
 | variável | `WAHA_URL` | endereço do WAHA visto pelo runner self-hosted |
 | variável | `WAHA_SESSION` | sessão do WAHA (padrão `default`) |
 
@@ -287,7 +313,8 @@ Com a issue do lote 0 como teste:
 - [ ] o push de `issue-NN` move para Fazendo e a branch aparece em Development;
 - [ ] abrir o PR move para PR ABERTO e roda o CI;
 - [ ] o merge publica e depois move para Homologação, com a issue **ainda aberta**;
-- [ ] fechar a issue move para Finalizado;
+- [ ] fechar a issue move para Finalizado (modo laboratório);
+- [ ] modo cliente: o PR para `main` falha com card em Homologação e passa com Aprovado; o merge publica, finaliza o card e fecha a issue;
 - [ ] a mensagem chega no WhatsApp (conferida no celular);
 - [ ] sem os secrets do WhatsApp, o aviso só gera alerta.
 

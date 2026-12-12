@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Confere que ALPHA_URL/version.json serve a versão e o commit deste checkout.
+# Serve para alpha e produção. Confere que <url>/version.json serve a versão e o commit deste checkout.
 # Com REPO definido, um commit mais novo que contém este também conta como publicado.
 # Uso: conferir-versao.sh <url> <commit>     TRIES / WAIT ajustam as tentativas.
 set -euo pipefail
 url="${1:-}" commit="${2:-}"
-[ -n "$url" ] || { echo "::error::Falta a variável ALPHA_URL no repositório."; exit 1; }
+[ -n "$url" ] || { echo "::error::Falta o endereço: defina a variável ALPHA_URL ou PROD_URL no repositório."; exit 1; }
 expected=$(jq -r .version package.json)
 for _ in $(seq 1 "${TRIES:-12}"); do
   body=$(curl -fsS --max-time 15 -H 'Cache-Control: no-cache' "${url%/}/version.json?t=$(date +%s)" 2>/dev/null) || body=""

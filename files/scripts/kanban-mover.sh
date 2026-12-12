@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Move o card de uma issue no quadro.
 # Uso: kanban-mover.sh [--dry-run] <issue> <coluna destino> [colunas atuais permitidas, "A|B|C"]
+#      kanban-mover.sh --status <issue>     só mostra a coluna atual
 # Com o terceiro argumento, o card só se move se estiver numa dessas colunas,
 # para que automações nunca façam um card voltar. Status vazio sempre é permitido.
 # Precisa de GH_TOKEN (ou gh logado) com o escopo "project".
@@ -8,8 +9,9 @@ set -euo pipefail
 OWNER="${PROJECT_OWNER:-OWNER}"
 PROJECT="${PROJECT_NUMBER:-PROJECT_NUMBER_AQUI}"
 REPO="${REPO:-OWNER/REPO}"
-dry=0
+dry=0 status=0
 if [ "${1:-}" = --dry-run ]; then dry=1; shift; fi
+if [ "${1:-}" = --status ]; then status=1; shift; set -- "${1:-}" -; fi
 [ $# -ge 2 ] || { echo "Uso: $0 [--dry-run] <issue> <coluna> [\"Colunas|permitidas\"]" >&2; exit 2; }
 n="$1" target="$2" allowed="${3:-}"
 [[ "$n" =~ ^[0-9]+$ ]] || { echo "Número de issue inválido: $n" >&2; exit 2; }
@@ -41,8 +43,12 @@ project_id=$(jq -r '.data.user.projectV2.id // empty' <<<"$data")
 [ -n "$project_id" ] || { echo "::error::Quadro $PROJECT de $OWNER não encontrado (o token tem o escopo project?)."; exit 1; }
 item=$(jq -c --arg p "$project_id" \
   'first(.data.repository.issue.projectItems.nodes[] | select(.project.id == $p)) // empty' <<<"$data")
-[ -n "$item" ] || { echo "::warning::Issue #$n fora do quadro."; exit 0; }
+if [ -z "$item" ]; then
+  if [ "$status" = 1 ]; then echo "fora do quadro"; else echo "::warning::Issue #$n fora do quadro."; fi
+  exit 0
+fi
 current=$(jq -r '.fieldValueByName.name // ""' <<<"$item")
+if [ "$status" = 1 ]; then echo "${current:-sem status}"; exit 0; fi
 if [ -n "$allowed" ] && [ -n "$current" ] && [[ "|$allowed|" != *"|$current|"* ]]; then
   echo "Issue #$n está em $current: não movo para $target."
   exit 0

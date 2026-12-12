@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 250" width="920" height="250" role="img" aria-label="Laboratório: issue, alpha, finalizado. Cliente: issue, alpha, aprovado, produção." font-family="Inter, Avenir, Montserrat, 'Segoe UI', Arial, sans-serif">
+<rect width="920" height="250" rx="18" fill="#F4F0E6"/>
+<text x="20" y="32" font-size="15" font-weight="700" fill="#173F35">Laboratório</text>
+<rect x="20" y="44" width="190" height="62" rx="11" fill="#FFFFFF" stroke="#DDD8CB"/><text x="115" y="71" font-size="16" font-weight="700" text-anchor="middle" fill="#173F35">Issue</text><text x="115" y="91" font-size="12" text-anchor="middle" fill="#6B746F">você abre</text>
+<path d="M218 75h34m-8-6l8 6-8 6" fill="none" stroke="#D8A96A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="260" y="44" width="190" height="62" rx="11" fill="#FFFFFF" stroke="#DDD8CB"/><text x="355" y="71" font-size="16" font-weight="700" text-anchor="middle" fill="#173F35">alpha</text><text x="355" y="91" font-size="12" text-anchor="middle" fill="#6B746F">no ar, pode quebrar</text>
+<path d="M458 75h34m-8-6l8 6-8 6" fill="none" stroke="#D8A96A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="500" y="44" width="190" height="62" rx="11" fill="#173F35" stroke="#DDD8CB"/><text x="595" y="71" font-size="16" font-weight="700" text-anchor="middle" fill="#F4F0E6">Finalizado</text><text x="595" y="91" font-size="12" text-anchor="middle" fill="#F4F0E6">testei e gostei</text>
+<text x="20" y="150" font-size="15" font-weight="700" fill="#173F35">Cliente</text>
+<rect x="20" y="162" width="190" height="62" rx="11" fill="#FFFFFF" stroke="#DDD8CB"/><text x="115" y="189" font-size="16" font-weight="700" text-anchor="middle" fill="#173F35">Issue</text><text x="115" y="209" font-size="12" text-anchor="middle" fill="#6B746F">você abre</text>
+<path d="M218 193h34m-8-6l8 6-8 6" fill="none" stroke="#D8A96A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="260" y="162" width="190" height="62" rx="11" fill="#FFFFFF" stroke="#DDD8CB"/><text x="355" y="189" font-size="16" font-weight="700" text-anchor="middle" fill="#173F35">alpha</text><text x="355" y="209" font-size="12" text-anchor="middle" fill="#6B746F">você testa</text>
+<path d="M458 193h34m-8-6l8 6-8 6" fill="none" stroke="#D8A96A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="500" y="162" width="190" height="62" rx="11" fill="#D8A96A" stroke="#DDD8CB"/><text x="595" y="189" font-size="16" font-weight="700" text-anchor="middle" fill="#173F35">Aprovado</text><text x="595" y="209" font-size="12" text-anchor="middle" fill="#173F35">liberado por você</text>
+<path d="M696 193h18m-8-6l8 6-8 6" fill="none" stroke="#D8A96A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="720" y="162" width="180" height="62" rx="11" fill="#173F35" stroke="#DDD8CB"/><text x="810" y="189" font-size="16" font-weight="700" text-anchor="middle" fill="#F4F0E6">main</text><text x="810" y="209" font-size="12" text-anchor="middle" fill="#F4F0E6">produção</text>
+</svg>

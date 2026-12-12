@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 180" width="560" height="180" role="img" aria-label="Comboio, by lugom">
+<g transform="translate(14 14)"><rect width="152" height="152" rx="34" fill="#173F35"/>
+<g fill="none" stroke="#F4F0E6" stroke-width="7" stroke-linejoin="round">
+<rect x="23" y="56" width="26" height="40" rx="7" opacity=".45"/>
+<rect x="59" y="50" width="28" height="52" rx="7"/>
+</g>
+<rect x="95" y="41" width="37" height="70" rx="9" fill="#D8A96A"/>
+<path d="M104 76l7 7 13-15" fill="none" stroke="#173F35" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M23 123h109" stroke="#D8A96A" stroke-width="4" stroke-linecap="round" stroke-dasharray="14 10"/></g>
+<g font-family="Inter, Avenir, Montserrat, 'Segoe UI', Arial, sans-serif"><text x="194" y="103" font-size="76" font-weight="700" letter-spacing="-3" fill="#173F35">comboio</text>
+<text x="198" y="139" font-size="16" font-weight="600" letter-spacing="5" fill="#8A6535">BY LUGOM</text></g>
+</svg>
