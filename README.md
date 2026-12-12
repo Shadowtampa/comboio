@@ -27,6 +27,15 @@ flowchart LR
     F -.->|aviso| W[[WhatsApp]]
 ```
 
+## Ambientes: alpha e produção
+
+| Ambiente | Branch | Para quê | No kit hoje |
+|---|---|---|---|
+| `alpha` (homologação) | `alpha` | Você testa e aprova | Pronto: deploy, conferência de versão, card e aviso |
+| Produção (quando houver) | `main` | O que o usuário final usa | Só a branch reservada: publicação e colunas são adaptação |
+
+Com produção, o caminho é `issue-NN` → `alpha` → você aprova → `main`. O kit ainda **não traz** o workflow de produção nem as colunas de publicação: peça ao agente na implantação, e ele combina isso com você antes de adaptar (ver [`setup.md`](setup.md)). Projeto sem produção separada fica só com `alpha`.
+
 ## Quem faz o quê
 
 | Momento | Você (PO) | Agente | Automação |
@@ -89,3 +98,21 @@ Antes de criar qualquer coisa, me apresente o plano.
 ```
 
 O agente pergunta o que falta, mostra o plano e espera o seu "pode implementar".
+
+## Referências
+
+A organização das tarefas é inspirada principalmente no **PMBOK**, adaptado a um fluxo pequeno, com agentes. É inspiração, não conformidade com o padrão. A correspondência abaixo usa o vocabulário de processos da 6ª edição; a 7ª em diante reorganiza o guia em princípios e domínios.
+
+| No Comboio | Conceito relacionado no PMBOK |
+|---|---|
+| Épicos e numeração `N.M` | Estrutura analítica do projeto (EAP) |
+| Grill e definição de pronto | Definir o escopo e critérios de aceitação |
+| Dependências e lotes | Sequenciar as atividades (relações de precedência) |
+| CI no PR | Controlar a qualidade |
+| Homologação e aprovação | Validar o escopo |
+| Aviso no WhatsApp | Gerenciar as comunicações |
+
+- PMI, [*A Guide to the Project Management Body of Knowledge* (PMBOK)](https://www.pmi.org/standards/pmbok).
+- [Kanban Guide](https://kanbanguides.org): quadro, fluxo e trabalho em andamento.
+- [Scrum Guide](https://scrumguides.org): o conceito de definição de pronto.
+- [GitHub Projects](https://docs.github.com/en/issues/planning-and-tracking-with-projects): o quadro usado pelo kit.
