@@ -1,8 +1,91 @@
-# kanban-lotes
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/logo-escuro.svg">
+    <img src="docs/img/logo.svg" alt="Comboio, by lugom" width="420">
+  </picture>
+</p>
 
-Organização de trabalho para projetos tocados com agentes: cada tarefa vira issue e card num GitHub Project, issues entram em épicos e lotes paralelos, o CI roda no PR, o merge em `alpha` publica e confere a versão no ar, e o resultado chega no WhatsApp pelo WAHA.
+<p align="center"><b>Várias tarefas andando juntas, entregando uma de cada vez.</b></p>
 
-- [`setup.md`](setup.md): o guia para o agente implantar tudo num projeto.
-- [`files/`](files/): scripts, workflows e o modelo de `AGENTS.md`, prontos para copiar.
+Comboio é um **kit de organização de trabalho** para projetos tocados com agentes de IA, pensado para quem faz o papel de Product Owner ou gerente de projeto. Não é um app: é um guia, um modelo de `AGENTS.md`, scripts e workflows que você instala no seu repositório do GitHub.
 
-Base para uma skill do Claude.
+Cada tarefa vira uma issue e um card. Tarefas independentes andam em paralelo (um **lote**), o merge é um por vez, e você só precisa decidir escopo, testar e aprovar.
+
+![Quadro de exemplo](docs/img/quadro.svg)
+
+## Como funciona
+
+```mermaid
+flowchart LR
+    A([Você abre a issue]) --> B[Backlog]
+    B -->|grill: escopo fechado| C[Pronto]
+    C -->|push da branch| D[Fazendo]
+    D -->|abre o PR| E[PR ABERTO]
+    E -->|CI verde, merge e deploy conferido| F[Homologação]
+    F -->|você aprova| G([Finalizado])
+    F -.->|reprovou| D
+    F -.->|aviso| W[[WhatsApp]]
+```
+
+## Quem faz o quê
+
+| Momento | Você (PO) | Agente | Automação |
+|---|---|---|---|
+| Entrada | Escreve a issue do seu jeito | Numera (`N.M`) e põe no épico | Coloca o card no Backlog |
+| Refinamento | Responde as perguntas | Faz o grill e registra escopo e definição de pronto | |
+| Planejamento | Aprova o plano | Monta o lote e combina os pontos em comum | |
+| Execução | Autoriza: "pode implementar" | Uma sessão por issue, cada uma na sua branch | Move para Fazendo |
+| Revisão | Manda mesclar | Abre o PR | Roda o CI, move para PR ABERTO |
+| Publicação | | | Publica em `alpha` e confere a versão no ar |
+| Aceite | Testa e aprova ou reprova | Fecha a issue aprovada | Avisa no WhatsApp, finaliza o card |
+
+## Casos de uso
+
+| Situação | O que o Comboio resolve |
+|---|---|
+| Produto solo com várias features na fila | Mostra o que pode andar em paralelo sem um agente atropelar o outro |
+| Você não lê código, mas responde pelo produto | Seu trabalho fica em escopo, autorização e teste |
+| Homologação com dono ou cliente | Só chega para teste o que está comprovadamente no ar |
+| Acompanhar longe do computador | Aviso no WhatsApp com os cards publicados, ou com a falha |
+| Fila de correções pequenas | Várias correções independentes em um lote |
+| Vários projetos ao mesmo tempo | O mesmo quadro e o mesmo vocabulário em todos |
+| Retomar um projeto parado | O escopo decidido fica escrito na issue, não no histórico do chat |
+
+### Quando não usar
+
+- Time com sprints, estimativas e relatórios: o Comboio não calcula velocidade, lead time nem limite de WIP, e não controla datas.
+- Projeto sem um ambiente publicado para testar: a coluna Homologação perde o sentido.
+- Tarefa única e rápida: issue, branch e PR custam mais que o ajuste.
+
+## O que vem na caixa
+
+| Arquivo | Para quê |
+|---|---|
+| [`setup.md`](setup.md) | Guia que o agente segue para implantar tudo |
+| [`files/AGENTS.md`](files/AGENTS.md) | Regras do fluxo para as próximas sessões |
+| [`files/scripts/`](files/scripts/) | Criar a branch da issue e mover o card (nunca para trás) |
+| [`files/deploy/`](files/deploy/) | Conferir a versão no ar e avisar no WhatsApp |
+| [`files/.github/workflows/`](files/.github/workflows/) | CI do PR, deploy conferido e movimento dos cards |
+
+## O que você precisa
+
+| Item | Observação |
+|---|---|
+| Repositório no GitHub e um GitHub Project | O script do quadro assume Project de usuário; em organização, há um ajuste no `setup.md` |
+| `gh` e `jq` | Na máquina do agente |
+| Projeto Node | O CI pronto supõe `typecheck`, `test` e `build`; outra stack pede adaptação |
+| Ambiente `alpha` | Homelab com runner self-hosted, ou hospedagem que publica no push |
+| [WAHA](https://waha.devlike.pro) (opcional) | Para o aviso no WhatsApp |
+
+Os workflows e o `AGENTS.md` são modelos: troque os placeholders e revise os caminhos para o seu projeto antes de usar.
+
+## Começando
+
+Abra o seu projeto no Claude Code (ou outro agente) e peça:
+
+```
+Leia o setup.md do repositório Shadowtampa/kanban-lotes e implante a organização neste projeto.
+Antes de criar qualquer coisa, me apresente o plano.
+```
+
+O agente pergunta o que falta, mostra o plano e espera o seu "pode implementar".
