@@ -7,32 +7,46 @@ permissions:
   contents: read
   pull-requests: read
 jobs:
-  liberar:
-    name: Liberar para produção
-    # Nunca no runner self-hosted: este workflow roda em pull_request.
+  origem:
+    name: Só alpha entra em main
+    # Nunca no runner self-hosted: este job roda em pull_request de qualquer origem.
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 2
     steps:
-      - name: Só alpha entra em main
-        env:
+      - env:
           HEAD: ${{ github.head_ref }}
           HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
           REPO: ${{ github.repository }}
         run: |
           [ "$HEAD" = alpha ] && [ "$HEAD_REPO" = "$REPO" ] \
             || { echo "::error::Produção só recebe PR da branch alpha deste repositório."; exit 1; }
+  cards:
+    name: Cards aprovados
+    needs: origem
+    # Só depois de "origem": o código é o de alpha, o mesmo que o deploy-alpha já roda no homelab.
+    runs-on: ${{ fromJSON(vars.KANBAN_RUNNER || '"ubuntu-latest"') }}
+    timeout-minutes: 5
+    steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
-      - name: Cards aprovados
-        env:
+      - env:
           GH_TOKEN: ${{ github.token }}
           PROJECT_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+          PLANE_API_KEY: ${{ secrets.PLANE_API_KEY }}
           REPO: ${{ github.repository }}
-        run: |
-          [ -n "$PROJECT_TOKEN" ] || { echo "::error::Falta o secret PROJECT_TOKEN."; exit 1; }
-          scripts/conferir-aprovados.sh origin/main HEAD
+        run: scripts/conferir-aprovados.sh origin/main HEAD
+  liberar:
+    name: Liberar para produção
+    needs: cards
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc

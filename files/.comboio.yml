@@ -1,0 +1,17 @@
+# Configuração do Comboio neste repositório. Lida pelos scripts em scripts/ (formato plano: chave: valor).
+# O setup pergunta o Kanban antes de instrumentar e grava aqui.
+
+# Quadro: plane | github-projects   (zenvia, aha e outro ainda não têm adaptador)
+kanban: KANBAN_AQUI
+
+# Modo: laboratorio (só alpha) | cliente (alpha e produção)
+modo: MODO_AQUI
+
+# kanban: plane. A chave fica no secret PLANE_API_KEY, nunca aqui.
+plane_url: https://PLANE_URL_AQUI
+plane_workspace: WORKSPACE_AQUI
+plane_projeto: IDENTIFICADOR_AQUI
+
+# kanban: github-projects. O token fica no secret PROJECT_TOKEN.
+github_owner: OWNER
+github_project: PROJECT_NUMBER_AQUI
