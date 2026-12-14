@@ -13,7 +13,7 @@ Comboio é um **kit de organização de trabalho feito para agentes de IA**: que
 
 | Onde olhar | O que aparece |
 |---|---|
-| **Kanban** (GitHub Projects) | Em que pé está cada tarefa: o que um agente está fazendo, o que espera merge e o que espera você |
+| **Kanban** (Plane ou GitHub Projects) | Em que pé está cada tarefa: o que um agente está fazendo, o que espera merge e o que espera você |
 | **WhatsApp** | O que foi publicado, com os cards, ou que a publicação falhou |
 
 Não precisa ler log nem código para saber o estado do projeto. É uma visão do andamento e das publicações, não um monitoramento do sistema no ar.
@@ -108,7 +108,7 @@ Na hora de instalar, o agente pergunta qual dos dois você quer. Os detalhes e o
 
 | Item | Observação |
 |---|---|
-| Repositório no GitHub e um GitHub Project | O script do quadro assume Project de usuário; em organização, há um ajuste no `setup.md` |
+| Repositório no GitHub e um quadro: Plane ou GitHub Project | O setup pergunta qual antes de instrumentar e grava em `.comboio.yml`. Plane auto-hospedado: os jobs de quadro rodam no runner self-hosted. GitHub Project de organização tem um ajuste no `setup.md` |
 | `gh` e `jq` | Na máquina do agente |
 | Projeto Node | O CI pronto supõe `typecheck`, `test` e `build`; outra stack pede adaptação |
 | Ambiente `alpha` | Homelab com runner self-hosted, ou hospedagem que publica no push |
@@ -144,4 +144,4 @@ A organização das tarefas é inspirada principalmente no **PMBOK**, adaptado a
 - PMI, [*A Guide to the Project Management Body of Knowledge* (PMBOK)](https://www.pmi.org/standards/pmbok).
 - [Kanban Guide](https://kanbanguides.org): quadro, fluxo e trabalho em andamento.
 - [Scrum Guide](https://scrumguides.org): o conceito de definição de pronto.
-- [GitHub Projects](https://docs.github.com/en/issues/planning-and-tracking-with-projects): o quadro usado pelo kit.
+- [Plane](https://docs.plane.so/api-reference/introduction) e [GitHub Projects](https://docs.github.com/en/issues/planning-and-tracking-with-projects): os quadros com adaptador no kit.

@@ -1,16 +1,41 @@
 # Setup do Comboio: Kanban, lotes, GitHub Actions e aviso no WhatsApp
 
-Instrução para um agente montar, num projeto, a organização de trabalho por issues, quadro Kanban, lotes paralelos, CI no PR, deploy conferido em `alpha` (e, se houver, em produção) e aviso no WhatsApp pelo WAHA.
+Instrução para um agente montar, num projeto, a organização de trabalho por cards (Plane ou GitHub Projects), quadro Kanban, lotes paralelos, CI no PR, deploy conferido em `alpha` (e, se houver, em produção) e aviso no WhatsApp pelo WAHA.
 
 Os arquivos prontos estão em [`files/`](files/): copie para o projeto e troque os placeholders.
 
 ## 0. Como usar
 
+### Primeiro: qual Kanban?
+
+Antes de ler o projeto ou instrumentar qualquer coisa, pergunte ao dono qual quadro o projeto usa. A resposta decide os scripts, os secrets e onde os cards vivem, e vai para o `.comboio.yml` na raiz do projeto.
+
+| Quadro | Adaptador | Onde o card vive |
+|---|---|---|
+| **Plane** | `scripts/kanban/plane.sh` | Só no Plane (`LIMP-12`). GitHub fica com código, PR e CI; a aba Issues pode ser desligada |
+| **GitHub Projects** | `scripts/kanban/github-projects.sh` | Issue do repositório (`#12`) num Project v2 |
+| Zenvia, Aha, outro | ainda não existe | Pare e avise o dono: escrever o adaptador é um lote próprio (as operações estão no cabeçalho de `scripts/kanban-mover.sh`) |
+
+Grave a escolha:
+
+```yaml
+# .comboio.yml (copie de files/.comboio.yml)
+kanban: plane            # ou github-projects
+modo: laboratorio        # ou cliente (seção "Escolha o modo")
+plane_url: https://plane.exemplo.dev
+plane_workspace: slug
+plane_projeto: LIMP      # identificador do projeto no Plane
+```
+
+Com Plane, o resto deste guia vale trocando: issue → card, milestone → módulo, branch `issue-NN` → `limp-nn`, `Issue: #N` → `Plane: LIMP-N`, `PROJECT_TOKEN` → `PLANE_API_KEY`. O quadro se cria com `ferramentas/plane.py` (seção 2). O `files/AGENTS.md` já está escrito para os dois.
+
+### Depois
+
 Antes de criar qualquer coisa:
 
 1. Leia o projeto de destino: README, `AGENTS.md`/`CLAUDE.md`, workflows, forma de deploy, `package.json`.
 2. Confira o que já existe no GitHub, porque o dono pode ter adiantado coisas pela interface:
-   - `gh project list --owner OWNER` (pode já haver um quadro ligado ao repositório);
+   - o quadro: `gh project list --owner OWNER` (GitHub Projects) ou os projetos do workspace no Plane (pode já haver um);
    - milestones, branches, secrets e variáveis (`gh secret list`, `gh variable list`);
    - runners do repositório (`gh api repos/OWNER/REPO/actions/runners`).
 3. Pergunte ao dono o que falta na tabela, numa rodada só, com recomendação em cada pergunta.
@@ -20,7 +45,8 @@ Antes de criar qualquer coisa:
 | Placeholder | O que é |
 |---|---|
 | `OWNER/REPO` | repositório no GitHub |
-| `PROJECT_NUMBER_AQUI` | número do GitHub Project (v2) |
+| `QUADRO_AQUI` | descrição do quadro no `AGENTS.md` (Plane: projeto e URL; GitHub: Project #N) |
+| `.comboio.yml` | `kanban`, `modo` e os dados do quadro escolhido |
 | `NOME_DO_PRODUTO` | nome usado no aviso e no `AGENTS.md` |
 | `CAMINHO_DO_CLONE` | pasta do app no servidor, relativa ao `$HOME` do runner |
 | `ALPHA_URL` | variável do repositório com o endereço publicado |
@@ -83,6 +109,26 @@ gh issue edit NN --repo OWNER/REPO --milestone "Épico N: Nome" --title "N.M Tí
 ```
 
 ## 2. Quadro Kanban
+
+### Plane
+
+Os estados são os mesmos em todo projeto (Backlog, Pronto, Fazendo, PR ABERTO, Homologação, Aprovado, Finalizado, Descartado) e os épicos são **módulos**. Na máquina do dono, que alcança o Plane:
+
+```
+export PLANE_URL=https://plane.exemplo.dev PLANE_WORKSPACE=slug PLANE_API_KEY=...
+ferramentas/plane.py criar-projeto LIMP "Nome do Produto"
+# Vindo do GitHub Projects: leva só os cards abertos, com épico (milestone → módulo) e link de origem.
+ferramentas/plane.py migrar LIMP --repo OWNER/REPO --project OWNER/N            # simulação
+ferramentas/plane.py migrar LIMP --repo OWNER/REPO --project OWNER/N --aplicar
+# Só depois do PR com os scripts novos em alpha: fecha as issues migradas, desliga a aba Issues, fecha o Project.
+ferramentas/plane.py fechar-github LIMP --repo OWNER/REPO --project OWNER/N --aplicar
+```
+
+- Use um usuário bot (ex.: `comboio`) no workspace e a chave dele em `PLANE_API_KEY`: os movimentos das Actions aparecem separados dos do dono, e revogar não quebra os scripts pessoais.
+- Plane só na rede de casa ou na tailnet: o runner do GitHub não o alcança. Crie a variável `KANBAN_RUNNER` = `["self-hosted","homelab"]` para os jobs de quadro rodarem no runner self-hosted.
+- A API pública do Plane não tem estimativas: o `Size` do GitHub vira label `tamanho:M`.
+
+### GitHub Projects
 
 Toda tarefa é uma issue e toda issue é um card. Campo `Status`, nesta ordem:
 
@@ -203,23 +249,26 @@ Copie de [`files/`](files/) para a raiz do projeto:
 
 | Arquivo | O que faz |
 |---|---|
-| `scripts/new-issue-branch.sh` | cria `issue-NN` ligada à issue e faz checkout |
-| `scripts/kanban-mover.sh` | move o card, nunca para trás; `--dry-run` testa sem mover |
+| `.comboio.yml` | qual quadro, modo e dados do quadro |
+| `scripts/comboio.sh` | lê o `.comboio.yml` e traduz branch ↔ card |
+| `scripts/new-issue-branch.sh` | cria a branch do card (`limp-12` ou `issue-12`, esta ligada à issue) e faz checkout |
+| `scripts/kanban-mover.sh` | opera o card no quadro configurado: move (nunca para trás), `--status`, `--titulo`, `--link`, `--comentar`, `--fechar`; `--dry-run` testa sem mover |
+| `scripts/kanban/plane.sh`, `scripts/kanban/github-projects.sh` | os adaptadores; copie só o do quadro escolhido |
 | `deploy/conferir-versao.sh` | espera `ALPHA_URL/version.json` servir esta versão e este commit |
 | `deploy/avisar-whatsapp.sh` | aviso pelo WAHA; sai sempre com 0 |
-| `.github/workflows/kanban-fazendo.yml` | push em `issue-*` → Fazendo |
-| `.github/workflows/kanban-pr-aberto.yml` | PR contra `alpha` → PR ABERTO |
+| `.github/workflows/kanban-fazendo.yml` | push em branch de card → Fazendo |
+| `.github/workflows/kanban-pr-aberto.yml` | PR contra `alpha` → PR ABERTO, liga o PR ao card e comenta |
 | `.github/workflows/pr-ci.yml` | typecheck, testes, build, `version.json`, shellcheck, versão nova + CHANGELOG |
 | `.github/workflows/deploy-alpha.yml` | publica, confere, move para Homologação e avisa |
 | `.github/workflows/pr-producao.yml` | modo cliente: PR `alpha` → `main` só passa com cards aprovados |
 | `.github/workflows/deploy-producao.yml` | modo cliente: publica, confere, finaliza os cards e avisa |
-| `scripts/issues-da-release.sh` | modo cliente: lista as issues de uma publicação |
+| `scripts/issues-da-release.sh` | modo cliente: lista os cards de uma publicação |
 | `scripts/conferir-aprovados.sh` | modo cliente: a trava de produção |
 | `AGENTS.md` | o fluxo para as próximas sessões; acrescente um `CLAUDE.md` com `@AGENTS.md` |
 
 - Marque os scripts como executáveis. No Windows: `git update-index --chmod=+x scripts/*.sh deploy/*.sh`.
-- Os scripts precisam de `gh` e `jq` na máquina de quem os roda (no Windows: `winget install jqlang.jq` e reabrir o terminal).
-- O `kanban-mover.sh` consulta um Project de usuário (`user(login:)`); em organização, troque por `organization(login:)`.
+- Os scripts precisam de `gh`, `jq` e `curl` na máquina de quem os roda (no Windows: `winget install jqlang.jq` e reabrir o terminal).
+- O adaptador `github-projects.sh` consulta um Project de usuário (`user(login:)`); em organização, troque por `organization(login:)`.
 - O CI supõe projeto Node com `.nvmrc` e scripts `typecheck`, `test` e `build`. Adapte à stack.
 
 ### /version.json
@@ -254,7 +303,9 @@ Confira se o servidor entrega `version.json` como arquivo, e não o `index.html`
 
 | Tipo | Nome | Para quê |
 |---|---|---|
-| secret | `PROJECT_TOKEN` | PAT clássico com `project` (e `repo` se o repositório for privado): o `GITHUB_TOKEN` não edita Project de usuário |
+| secret | `PLANE_API_KEY` | Plane: chave do usuário bot no workspace |
+| variável | `KANBAN_RUNNER` | runner dos jobs de quadro, em JSON: `["self-hosted","homelab"]` se o quadro só existe na rede de casa; sem a variável, `ubuntu-latest` |
+| secret | `PROJECT_TOKEN` | GitHub Projects: PAT clássico com `project` (e `repo` se o repositório for privado): o `GITHUB_TOKEN` não edita Project de usuário |
 | secret | `WAHA_API_KEY` | chave da API do WAHA (`WAHA_API_KEY` do container) |
 | secret | `WAHA_TO` | número que recebe o aviso, com DDI, ou o `chatId` pronto (`<número>@c.us`) |
 | variável | `ALPHA_URL` | endereço publicado |
@@ -298,8 +349,8 @@ deploy/avisar-whatsapp.sh --dry-run "texto"
 ## 8. Ordem de implantação
 
 1. Branch `alpha` a partir da padrão. A **padrão continua sendo `main`** (ver Armadilhas).
-2. Quadro, colunas, automações e milestones; issue do lote 0 numerada `0.1`.
-3. `PROJECT_TOKEN`, `new-issue-branch.sh`, `kanban-mover.sh` e `kanban-fazendo.yml`.
+2. `.comboio.yml` (seção 0). Quadro, colunas, automações e épicos (milestones ou módulos); card do lote 0 numerado `0.1`.
+3. `PLANE_API_KEY` + `KANBAN_RUNNER` ou `PROJECT_TOKEN`, `new-issue-branch.sh`, `kanban-mover.sh` e `kanban-fazendo.yml`.
 4. `AGENTS.md` com as seções 1 a 4: é o que faz as próximas sessões seguirem o fluxo.
 5. CI do PR e `kanban-pr-aberto.yml`.
 6. `/version.json`, runner, deploy conferido e movimento para Homologação.
@@ -307,7 +358,7 @@ deploy/avisar-whatsapp.sh --dry-run "texto"
 
 ## 9. Pronto quando
 
-Com a issue do lote 0 como teste:
+Com o card do lote 0 como teste (Plane: no lugar de "issue aberta/fechada", confira a coluna e o link do PR no card):
 
 - [ ] entra em Backlog, recebe milestone e prefixo `N.M`;
 - [ ] o push de `issue-NN` move para Fazendo e a branch aparece em Development;
